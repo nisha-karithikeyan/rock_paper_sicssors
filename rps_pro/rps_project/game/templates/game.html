@@ -1,0 +1,139 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Rock Paper Scissors</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    <style>
+      /* Extra styles for this page (inline for demo; move to style.css if you wish) */
+      .choices-row {
+        display: flex; justify-content: center; align-items: center;
+        gap: 40px; margin-bottom: 30px;
+      }
+      .choices-row .player-choice, .choices-row .computer-choice {
+        text-align: center;
+      }
+      .choices-row img {
+        width: 80px; height: 80px; border-radius: 10px;
+      }
+      .result {
+        font-size: 2rem; margin-top: 20px;
+      }
+
+      @keyframes shake {
+        0%,100%   { transform: translateX(0);}
+        10%,30%,50%,70%,90% { transform: translateX(-20px);}
+        20%,40%,60%,80%     { transform: translateX(20px);}
+      }
+      #shaking-rock.shake {
+        animation: shake 3s cubic-bezier(.36,.07,.19,.97) both;
+      }
+    </style>
+</head>
+<body>
+    <!-- Background Animations -->
+    <div class="bg"></div>
+    <div class="bg bg2"></div>
+    <div class="bg bg3"></div>
+    <div class="bg"></div>
+    <div class="bg bg2"></div>
+    <div class="bg bg3"></div>
+
+    <!-- Main Game Container -->
+    <div class="game-box">
+        {% if not player %}
+            <h1>Hey, Let's play Rock, Paper & Scissors!</h1>
+            <h3>Choose your move to begin the game!</h3>
+        {% else %}
+            <h1>Rock, Paper, Scissors</h1>
+        {% endif %}
+
+        {% if not result %}
+            <form method="POST">
+                {% csrf_token %}
+                <button type="submit" name="choice" value="rock">
+                    <img src="{% static 'rock.png' %}" alt="Rock">
+                </button>
+                <button type="submit" name="choice" value="paper">
+                    <img src="{% static 'paper.png' %}" alt="Paper">
+                </button>
+                <button type="submit" name="choice" value="scissors">
+                    <img src="{% static 'scissors.png' %}" alt="Scissors">
+                </button>
+            </form>
+        {% endif %}
+
+        {% if result %}
+          <div class="choices-row">
+            <div class="player-choice">
+              <div style="font-size:1.1rem; margin-bottom:8px;">You chose</div>
+              <img src="{% static player|add:'.png' %}" alt="{{ player }}">
+              <div style="margin-top:8px; font-weight:bold; text-transform:capitalize;">
+                  {{ player }}
+              </div>
+            </div>
+            <div class="computer-choice">
+              <div style="font-size:1.1rem; margin-bottom:8px;">Computer chose</div>
+              <img src="{% static computer|add:'.png' %}" alt="{{ computer }}">
+              <div style="margin-top:8px; font-weight:bold; text-transform:capitalize;">
+                  {{ computer }}
+              </div>
+            </div>
+          </div>
+          <div class="result">
+            {{ result }}
+          </div>
+          <form method="GET">
+              <button type="submit">Play Again?</button>
+          </form>
+        {% endif %}
+    </div>
+
+    <!-- Waiting Modal and JS for shake+audio (Only on selection screen, not result) -->
+    {% if not result %}
+    <div id="waiting-modal" style="display:none; position:fixed; left:0; top:0; width:100vw; height:100vh; background:rgba(0,0,0,0.5); z-index:9999; justify-content:center; align-items:center; flex-direction:column;">
+        <img id="shaking-rock" src="{% static 'rock.png' %}" alt="Shaking Rock" style="width:110px; height:110px;">
+        <div style="color:#fff; text-align:center; font-size:1.4rem; margin-top:20px;">Rock, Paper, Scissors...</div>
+    </div>
+    <audio id="suspense-audio" src="{% static 'funny.mp3' %}"></audio>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const moveButtons = document.querySelectorAll('form button[type="submit"][name="choice"]');
+        const waitingModal = document.getElementById('waiting-modal');
+        const shakingRock = document.getElementById('shaking-rock');
+        const suspenseAudio = document.getElementById('suspense-audio');
+
+        moveButtons.forEach(button => {
+            button.addEventListener('click', function(e) {
+                e.preventDefault();
+                waitingModal.style.display = "flex";
+                shakingRock.classList.remove('shake');
+                void shakingRock.offsetWidth;
+                shakingRock.classList.add('shake');
+                if (suspenseAudio) {
+                    suspenseAudio.currentTime = 0;
+                    suspenseAudio.play();
+                }
+                setTimeout(() => {
+                    if (suspenseAudio) {
+                        suspenseAudio.pause();
+                        suspenseAudio.currentTime = 0;
+                    }
+                    const form = button.closest('form');
+                    const input = document.createElement("input");
+                    input.type = "hidden";
+                    input.name = "choice";
+                    input.value = button.value;
+                    form.appendChild(input);
+                    form.submit();
+                }, 3000);
+            });
+        });
+    });
+    </script>
+    {% endif %}
+
+</body>
+</html>
